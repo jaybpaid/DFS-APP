@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Player, Sport } from '../data/types';
-import { DraftKingsProvider } from '../data/providers/draftkings';
+import { Player, Sport, Slate } from '../data/types';
 
 export const usePlayerData = (sport: Sport = 'NFL') => {
   const [players, setPlayers] = useState<Player[]>([]);
@@ -13,27 +12,26 @@ export const usePlayerData = (sport: Sport = 'NFL') => {
     setError(null);
     
     try {
-      const provider = new DraftKingsProvider(sport);
-      
       // If no slate specified, get available slates and use the first one
       if (!slateId) {
-        const slates = await provider.getAvailableSlates();
-        if (slates.length === 0) {
+        const response = await fetch('/api/slates');
+        const data = await response.json();
+        if (!data.success || data.slates.length === 0) {
           throw new Error(`No available slates found for ${sport}`);
         }
+        const slates: Slate[] = data.slates;
         slateId = slates[0].id;
       }
       
-      await provider.selectSlate(slateId);
-      const playerData = await provider.getPlayers();
-      
-      // Validate the player pool
-      const validation = await provider.validatePlayerPool(playerData);
-      if (!validation.isValid) {
-        console.warn('Player pool validation warnings:', validation.errors);
+      // Fetch players for the selected slate
+      // The current backend doesn't filter players by slate, so we'll just fetch all of them
+      const playersResponse = await fetch('/api/players');
+      const playersData = await playersResponse.json();
+      if (!playersData.success) {
+        throw new Error('Failed to fetch players');
       }
       
-      setPlayers(playerData);
+      setPlayers(playersData.players);
       setSelectedSlate(slateId);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load player data');

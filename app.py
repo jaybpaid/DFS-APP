@@ -77,13 +77,15 @@ class DFSProOptimizer:
 # Initialize optimizer
 optimizer = DFSProOptimizer()
 
-@app.route('/')
-def serve_frontend():
+@app.route('/', defaults={'path': ''})
+@app.route('/<path:path>')
+def serve_frontend(path):
     """Serve the proper production frontend"""
-    try:
-        return send_file('index.html')
-    except FileNotFoundError:
-        return "<h1>DFS Pro Optimizer</h1><p>Frontend loading...</p><script>setTimeout(() => location.reload(), 2000)</script>"
+    dist_dir = 'dfs-optimizer-ts/dist'
+    if path != "" and os.path.exists(os.path.join(dist_dir, path)):
+        return send_from_directory(dist_dir, path)
+    else:
+        return send_from_directory(dist_dir, 'index.html')
 
 @app.route('/data/<filename>')
 def serve_data_files(filename):
